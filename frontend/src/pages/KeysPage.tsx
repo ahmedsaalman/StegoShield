@@ -270,9 +270,14 @@ function RecipientKey() {
             <span>
               In use for hiding <code className="fingerprint">{recipientKey.fingerprint}</code>
             </span>
-            <Button variant="ghost" size="sm" icon="trash" onClick={() => setRecipientKey(null)}>
-              Remove
-            </Button>
+            <div className="actions">
+              <Button variant="ghost" size="sm" icon="trash" onClick={() => setRecipientKey(null)}>
+                Remove
+              </Button>
+              <Link to="/hide" className="btn btn--secondary btn--sm">
+                Hide a message with it
+              </Link>
+            </div>
           </div>
         )}
         <Field id="recipient-key" label="Public key">

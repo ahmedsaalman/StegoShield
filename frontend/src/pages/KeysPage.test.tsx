@@ -66,6 +66,7 @@ describe("KeysPage example key pair", () => {
     // The "Someone else's public key" card now lists it as the key in use, next to a Remove button.
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(screen.getAllByText(EXAMPLE_KEYS.fingerprint)).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Hide a message with it" })).toHaveAttribute("href", "/hide");
   });
 });
 
