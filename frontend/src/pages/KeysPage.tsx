@@ -17,6 +17,7 @@ import { useRequest } from "../lib/useRequest";
 import { useAppState } from "../state/AppState";
 
 const PEM_MIME_TYPE = "application/x-pem-file";
+const CONFIRM_PASSPHRASE_ID = "key-passphrase-confirm";
 
 export function KeysPage() {
   return (
@@ -41,14 +42,18 @@ export function KeysPage() {
 function GenerateKeyPair() {
   const [passphrase, setPassphrase] = useState("");
   const [confirmPassphrase, setConfirmPassphrase] = useState("");
-  const [mismatch, setMismatch] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const generation = useRequest<KeyPair>();
+  // Re-checked on every keystroke after the first attempt, so the error goes as soon as the two match.
+  const mismatch = hasTriedSubmit && passphrase !== confirmPassphrase;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const isMismatch = passphrase !== confirmPassphrase;
-    setMismatch(isMismatch);
-    if (isMismatch) return;
+    setHasTriedSubmit(true);
+    if (passphrase !== confirmPassphrase) {
+      document.getElementById(CONFIRM_PASSPHRASE_ID)?.focus();
+      return;
+    }
     void generation.run((signal) => api.generateKeyPair(passphrase, signal));
   }
 
@@ -56,6 +61,7 @@ function GenerateKeyPair() {
     generation.reset();
     setPassphrase("");
     setConfirmPassphrase("");
+    setHasTriedSubmit(false);
   }
 
   if (generation.state.status === "success") {
@@ -96,14 +102,14 @@ function GenerateKeyPair() {
             )}
           </Field>
           <Field
-            id="key-passphrase-confirm"
+            id={CONFIRM_PASSPHRASE_ID}
             label="Confirm passphrase"
             optional
             error={mismatch ? "The passphrases don't match." : null}
           >
             {(describedBy) => (
               <PasswordInput
-                id="key-passphrase-confirm"
+                id={CONFIRM_PASSPHRASE_ID}
                 value={confirmPassphrase}
                 onChange={setConfirmPassphrase}
                 describedBy={describedBy}
