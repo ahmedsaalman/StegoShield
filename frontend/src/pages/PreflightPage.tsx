@@ -21,7 +21,7 @@ import { RISK_PRESENTATION } from "../lib/presentation";
 import { COVER_ACCEPT, useCoverImage } from "../lib/useCoverImage";
 import { useRequest } from "../lib/useRequest";
 import { useAppState } from "../state/AppState";
-import { METHOD_CHOICES } from "./options";
+import { type HideHandoff, METHOD_CHOICES } from "./options";
 
 const DEFAULT_MESSAGE_BYTES = 500;
 const SIZE_FIELD_ID = "preflight-bytes";
@@ -53,9 +53,10 @@ export function PreflightPage() {
     void check.run((signal) => api.preflight(file, messageBytes, method, signal));
   }
 
-  function hideInThisImage() {
+  function hideInThisImage(checkedMethod: KeyMethod) {
     setHandoffCover(cover.file);
-    void navigate("/hide");
+    const handoff: HideHandoff = { method: checkedMethod };
+    void navigate("/hide", { state: handoff });
   }
 
   function clearCover() {
@@ -204,7 +205,8 @@ interface PreflightReportProps {
   result: Preflight;
   /** The size or protection on the form no longer matches what this result was computed for. */
   isStale: boolean;
-  onHide: () => void;
+  /** Continue on Hide with this image and the protection the check was run for. */
+  onHide: (checkedMethod: KeyMethod) => void;
 }
 
 function PreflightReport({ result, isStale, onHide }: PreflightReportProps) {
@@ -218,7 +220,7 @@ function PreflightReport({ result, isStale, onHide }: PreflightReportProps) {
         <>
           <span>Estimated with: {result.risk.method}</span>
           {result.fits && (
-            <Button variant="primary" size="sm" icon="arrowRight" onClick={onHide}>
+            <Button variant="primary" size="sm" icon="arrowRight" onClick={() => onHide(result.method)}>
               Hide a message in this image
             </Button>
           )}

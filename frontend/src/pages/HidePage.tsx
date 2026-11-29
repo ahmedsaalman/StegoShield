@@ -1,5 +1,5 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { Alert } from "../components/Alert";
 import { BlobImage } from "../components/BlobImage";
@@ -40,7 +40,7 @@ import { COVER_ACCEPT, type CoverImage, useCoverImage } from "../lib/useCoverIma
 import { type RequestState, useRequest } from "../lib/useRequest";
 import { useWarnBeforeUnload } from "../lib/useWarnBeforeUnload";
 import { useAppState } from "../state/AppState";
-import { ALGORITHM_CHOICES, LAYOUT_CHOICES, METHOD_CHOICES } from "./options";
+import { ALGORITHM_CHOICES, LAYOUT_CHOICES, METHOD_CHOICES, readHideHandoff } from "./options";
 
 const FIELD_IDS = {
   cover: "hide-cover",
@@ -62,7 +62,8 @@ export function HidePage() {
   useEffect(() => () => setHandoffCover(null), [setHandoffCover]);
 
   const [message, setMessage] = useState("");
-  const [method, setMethod] = useState<KeyMethod>(savedKey ? "public_key" : "password");
+  const handoff = readHideHandoff(useLocation().state);
+  const [method, setMethod] = useState<KeyMethod>(handoff?.method ?? (savedKey ? "public_key" : "password"));
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [recipientKey, setRecipientKey] = useState(savedKey?.publicKeyBase64 ?? "");
