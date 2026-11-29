@@ -4,7 +4,8 @@ import { Icon, type IconName } from "./Icon";
 
 type ThemePreference = "system" | "light" | "dark";
 
-const STORAGE_KEY = "stegoshield-theme";
+/** Also read by public/theme-init.js, which applies the theme before the app loads. */
+export const THEME_STORAGE_KEY = "stegoshield-theme";
 const OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: "system", label: "System theme", icon: "monitor" },
   { value: "light", label: "Light theme", icon: "sun" },
@@ -13,7 +14,7 @@ const OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
 
 function readStoredPreference(): ThemePreference {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     return stored === "light" || stored === "dark" ? stored : "system";
   } catch {
     return "system";
@@ -22,7 +23,7 @@ function readStoredPreference(): ThemePreference {
 
 function storePreference(preference: ThemePreference): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, preference);
+    window.localStorage.setItem(THEME_STORAGE_KEY, preference);
   } catch {
     // Storage blocked (private mode, policy): the choice simply won't persist.
   }
