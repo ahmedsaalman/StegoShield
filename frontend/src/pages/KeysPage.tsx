@@ -14,6 +14,7 @@ import { PasswordInput } from "../components/PasswordInput";
 import { ScrambleText } from "../components/ScrambleText";
 import { api, type ExampleKeyPair, type KeyPair, type PublicKeyInfo } from "../lib/api";
 import { useRequest } from "../lib/useRequest";
+import { useWarnBeforeUnload } from "../lib/useWarnBeforeUnload";
 import { useAppState } from "../state/AppState";
 
 const PEM_MIME_TYPE = "application/x-pem-file";
@@ -131,6 +132,7 @@ function GenerateKeyPair() {
 function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }) {
   const [hasSavedPrivateKey, setHasSavedPrivateKey] = useState(false);
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+  useWarnBeforeUnload(!hasSavedPrivateKey);
 
   // The private key exists only on this screen until it is downloaded, so clearing it first needs a second click.
   function requestClear() {

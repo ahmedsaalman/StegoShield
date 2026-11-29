@@ -38,6 +38,7 @@ import {
 import { RISK_PRESENTATION } from "../lib/presentation";
 import { COVER_ACCEPT, type CoverImage, useCoverImage } from "../lib/useCoverImage";
 import { type RequestState, useRequest } from "../lib/useRequest";
+import { useWarnBeforeUnload } from "../lib/useWarnBeforeUnload";
 import { useAppState } from "../state/AppState";
 import { ALGORITHM_CHOICES, LAYOUT_CHOICES, METHOD_CHOICES } from "./options";
 
@@ -505,6 +506,8 @@ interface HideResultProps {
 }
 
 function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }: HideResultProps) {
+  const [hasDownloaded, setHasDownloaded] = useState(false);
+  useWarnBeforeUnload(!hasDownloaded);
   const tips = usedPassword
     ? [...SENDING_TIPS, "Share the password through a different channel than the image."]
     : SENDING_TIPS;
@@ -546,6 +549,7 @@ function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }
                     contents={result.blob}
                     filename={result.filename}
                     label={`Download ${result.filename}`}
+                    onDownload={() => setHasDownloaded(true)}
                   />
                 </div>
               </>
