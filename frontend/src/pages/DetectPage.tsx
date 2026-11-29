@@ -13,7 +13,7 @@ import { ScrollIntoView } from "../components/ScrollIntoView";
 import { StatusBadge } from "../components/StatusBadge";
 import { api, type Detection, type FeatureContribution } from "../lib/api";
 import { describeFeature } from "../lib/features";
-import { formatProbability } from "../lib/format";
+import { formatDimensions, formatProbability } from "../lib/format";
 import { useCountUp } from "../lib/motion";
 import { VERDICT_PRESENTATION } from "../lib/presentation";
 import { COVER_ACCEPT, useCoverImage } from "../lib/useCoverImage";
@@ -27,6 +27,10 @@ export function DetectPage() {
   const image = useCoverImage();
   const scan = useRequest<Detection>();
   const isDetectorMissing = meta !== null && !meta.detector.available;
+  // The image is read (and measured) as soon as it is chosen, so a file the server can't use is reported then,
+  // not after pressing Scan.
+  const imageProblem = image.capacity.status === "error" ? image.capacity.error : null;
+  const imageSize = image.capacity.status === "success" ? image.capacity.data : null;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -56,13 +60,16 @@ export function DetectPage() {
               title="Image to scan"
               footer={
                 <>
-                  <span>Analysed in memory and not stored.</span>
+                  <span className="inline-stats">
+                    {imageSize && <span>{formatDimensions(imageSize.width, imageSize.height)}</span>}
+                    <span>Analysed in memory and not stored.</span>
+                  </span>
                   <Button
                     type="submit"
                     variant="primary"
                     size="sm"
                     icon="scan"
-                    disabled={!image.file || isDetectorMissing}
+                    disabled={!image.file || isDetectorMissing || imageProblem !== null}
                     isLoading={scan.state.status === "loading"}
                     loadingLabel="Scanning…"
                   >
@@ -94,6 +101,7 @@ export function DetectPage() {
                   error={image.fileError}
                 />
               )}
+              {imageProblem && <ErrorAlert error={imageProblem} />}
             </Card>
           </form>
 

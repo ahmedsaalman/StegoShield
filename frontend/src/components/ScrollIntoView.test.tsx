@@ -1,40 +1,77 @@
 import { render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScrollIntoView } from "./ScrollIntoView";
+
+let frames: FrameRequestCallback[] = [];
+
+/** Runs the animation frames queued so far, at `now` milliseconds. */
+function runFrames(now: number) {
+  const queued = frames;
+  frames = [];
+  for (const callback of queued) callback(now);
+}
 
 function stubReducedMotion(isReduced: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: isReduced && query.includes("reduce") }));
 }
 
-/** jsdom doesn't implement scrolling, so the method is added for the test and removed again after it. */
-function stubScrollIntoView() {
-  const scroll = vi.fn();
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { value: scroll, configurable: true });
-  return scroll;
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+  vi.stubGlobal("cancelAnimationFrame", () => {
+    frames = [];
+  });
+  vi.spyOn(performance, "now").mockReturnValue(0);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("ScrollIntoView", () => {
-  it("scrolls its content into view smoothly when it appears", () => {
+  it("animates the window down to its content", () => {
     stubReducedMotion(false);
-    const scroll = stubScrollIntoView();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
 
     render(<ScrollIntoView>Result</ScrollIntoView>);
+    runFrames(1000);
 
-    expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "instant" });
+    expect(frames).toHaveLength(0);
   });
 
   it("jumps without animation when the user prefers less motion", () => {
     stubReducedMotion(true);
-    const scroll = stubScrollIntoView();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
 
     render(<ScrollIntoView>Result</ScrollIntoView>);
 
-    expect(scroll).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    expect(scrollTo).toHaveBeenCalledOnce();
+    expect(frames).toHaveLength(0);
+  });
+
+  it("stops scrolling when it leaves the page mid-animation", () => {
+    stubReducedMotion(false);
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+
+    const { unmount } = render(<ScrollIntoView>Result</ScrollIntoView>);
+    runFrames(100);
+    const callsBeforeLeaving = scrollTo.mock.calls.length;
+    unmount();
+    runFrames(200);
+
+    expect(scrollTo).toHaveBeenCalledTimes(callsBeforeLeaving);
+  });
+
+  it("gives way when the user scrolls", () => {
+    stubReducedMotion(false);
+    vi.stubGlobal("scrollTo", vi.fn());
+
+    render(<ScrollIntoView>Result</ScrollIntoView>);
+    window.dispatchEvent(new Event("wheel"));
+
+    expect(frames).toHaveLength(0);
   });
 });

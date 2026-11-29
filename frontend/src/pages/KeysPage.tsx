@@ -5,6 +5,7 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
+import { DownloadButton } from "../components/DownloadButton";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Field } from "../components/Field";
 import { ToolArt } from "../components/illustrations/ToolArt";
@@ -12,11 +13,12 @@ import { PageBody, PageHeader } from "../components/PageHeader";
 import { PasswordInput } from "../components/PasswordInput";
 import { ScrambleText } from "../components/ScrambleText";
 import { api, type ExampleKeyPair, type KeyPair, type PublicKeyInfo } from "../lib/api";
-import { saveFile } from "../lib/download";
 import { useRequest } from "../lib/useRequest";
+import { useWarnBeforeUnload } from "../lib/useWarnBeforeUnload";
 import { useAppState } from "../state/AppState";
 
 const PEM_MIME_TYPE = "application/x-pem-file";
+const CONFIRM_PASSPHRASE_ID = "key-passphrase-confirm";
 
 export function KeysPage() {
   return (
@@ -41,14 +43,18 @@ export function KeysPage() {
 function GenerateKeyPair() {
   const [passphrase, setPassphrase] = useState("");
   const [confirmPassphrase, setConfirmPassphrase] = useState("");
-  const [mismatch, setMismatch] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const generation = useRequest<KeyPair>();
+  // Re-checked on every keystroke after the first attempt, so the error goes as soon as the two match.
+  const mismatch = hasTriedSubmit && passphrase !== confirmPassphrase;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const isMismatch = passphrase !== confirmPassphrase;
-    setMismatch(isMismatch);
-    if (isMismatch) return;
+    setHasTriedSubmit(true);
+    if (passphrase !== confirmPassphrase) {
+      document.getElementById(CONFIRM_PASSPHRASE_ID)?.focus();
+      return;
+    }
     void generation.run((signal) => api.generateKeyPair(passphrase, signal));
   }
 
@@ -56,6 +62,7 @@ function GenerateKeyPair() {
     generation.reset();
     setPassphrase("");
     setConfirmPassphrase("");
+    setHasTriedSubmit(false);
   }
 
   if (generation.state.status === "success") {
@@ -96,14 +103,14 @@ function GenerateKeyPair() {
             )}
           </Field>
           <Field
-            id="key-passphrase-confirm"
+            id={CONFIRM_PASSPHRASE_ID}
             label="Confirm passphrase"
             optional
             error={mismatch ? "The passphrases don't match." : null}
           >
             {(describedBy) => (
               <PasswordInput
-                id="key-passphrase-confirm"
+                id={CONFIRM_PASSPHRASE_ID}
                 value={confirmPassphrase}
                 onChange={setConfirmPassphrase}
                 describedBy={describedBy}
@@ -123,6 +130,16 @@ function GenerateKeyPair() {
 }
 
 function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }) {
+  const [hasSavedPrivateKey, setHasSavedPrivateKey] = useState(false);
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+  useWarnBeforeUnload(!hasSavedPrivateKey);
+
+  // The private key exists only on this screen until it is downloaded, so clearing it first needs a second click.
+  function requestClear() {
+    if (hasSavedPrivateKey) onClear();
+    else setIsConfirmingClear(true);
+  }
+
   return (
     <div className="stack-lg">
       <Alert tone="success" title="Key pair created" live>
@@ -137,14 +154,12 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
               Fingerprint <code className="fingerprint">{keys.fingerprint}</code>
             </span>
             <div className="actions">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="download"
-                onClick={() => saveFile(keys.public_key_pem, "stegoshield-public.pem", PEM_MIME_TYPE)}
-              >
-                Download .pem
-              </Button>
+              <DownloadButton
+                contents={keys.public_key_pem}
+                filename="stegoshield-public.pem"
+                mimeType={PEM_MIME_TYPE}
+                label="Download .pem"
+              />
               <CopyButton text={keys.public_key_base64} label="Copy" />
             </div>
           </>
@@ -160,17 +175,20 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
         title="Private key"
         footer={
           <>
-            <Button variant="ghost" size="sm" icon="trash" onClick={onClear}>
+            <Button variant="ghost" size="sm" icon="trash" onClick={requestClear} disabled={isConfirmingClear}>
               Clear keys from screen
             </Button>
-            <Button
+            <DownloadButton
               variant="primary"
-              size="sm"
-              icon="download"
-              onClick={() => saveFile(keys.private_key_pem, "stegoshield-private.pem", PEM_MIME_TYPE)}
-            >
-              Download private key
-            </Button>
+              contents={keys.private_key_pem}
+              filename="stegoshield-private.pem"
+              mimeType={PEM_MIME_TYPE}
+              label="Download private key"
+              onDownload={() => {
+                setHasSavedPrivateKey(true);
+                setIsConfirmingClear(false);
+              }}
+            />
           </>
         }
       >
@@ -179,6 +197,25 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
           recovered.
           {!keys.is_private_key_encrypted && " It has no passphrase, so protect the file itself."}
         </Alert>
+        {isConfirmingClear && (
+          <Alert
+            tone="danger"
+            title="You haven't downloaded the private key"
+            live
+            action={
+              <div className="actions">
+                <Button variant="danger" size="sm" onClick={onClear}>
+                  Clear anyway
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setIsConfirmingClear(false)}>
+                  Keep the keys
+                </Button>
+              </div>
+            }
+          >
+            Once cleared it is gone for good, and messages sent to this public key can never be read.
+          </Alert>
+        )}
       </Card>
     </div>
   );
@@ -233,9 +270,14 @@ function RecipientKey() {
             <span>
               In use for hiding <code className="fingerprint">{recipientKey.fingerprint}</code>
             </span>
-            <Button variant="ghost" size="sm" icon="trash" onClick={() => setRecipientKey(null)}>
-              Remove
-            </Button>
+            <div className="actions">
+              <Button variant="ghost" size="sm" icon="trash" onClick={() => setRecipientKey(null)}>
+                Remove
+              </Button>
+              <Link to="/hide" className="btn btn--secondary btn--sm">
+                Hide a message with it
+              </Link>
+            </div>
           </div>
         )}
         <Field id="recipient-key" label="Public key">
@@ -351,14 +393,13 @@ function ExampleKeyBlock({ half, text, pem }: { half: "public" | "private"; text
       <div className="example-key__header">
         <h3 className="subsection-title">{label}</h3>
         <div className="actions">
-          <Button
+          <DownloadButton
             variant="ghost"
-            size="sm"
-            icon="download"
-            onClick={() => saveFile(pem, `stegoshield-example-${half}.pem`, PEM_MIME_TYPE)}
-          >
-            Download {half} key
-          </Button>
+            contents={pem}
+            filename={`stegoshield-example-${half}.pem`}
+            mimeType={PEM_MIME_TYPE}
+            label={`Download ${half} key`}
+          />
           <CopyButton text={text} label={`Copy ${half} key`} />
         </div>
       </div>

@@ -41,3 +41,15 @@ export const LAYOUT_CHOICES: Choice<EmbeddingLayout>[] = [
     description: "Bits fill pixels in order. For comparison experiments only.",
   },
 ];
+
+/** Router state that Pre-flight hands to Hide: the protection the check was run for. Never holds a secret. */
+export interface HideHandoff {
+  method: KeyMethod;
+}
+
+/** The hand-off in `location.state`, or null when the page was opened any other way. */
+export function readHideHandoff(state: unknown): HideHandoff | null {
+  if (typeof state !== "object" || state === null || !("method" in state)) return null;
+  const { method } = state;
+  return method === "password" || method === "public_key" ? { method } : null;
+}

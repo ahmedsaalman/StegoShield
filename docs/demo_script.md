@@ -51,9 +51,10 @@ Every "Expected" line below comes from a dry run on the demo cover (`0854_0`, a 
 Show the **Overview** page briefly.
 
 ### 2. Keys (0:45 → 1:45)
-**Do:** **Keys** → **Generate key pair** (no passphrase) → **download the private key** into the demo folder.
+**Do:** **Keys** → **Generate key pair** (no passphrase) → **download the private key** into the demo folder. The button then reads *Download again*.
 **Say:** "This is X25519 public-key mode. The sender only needs my public key, and only my private key can open the message. Note the warning: anyone with this file can read my messages."
 **Do:** copy the public key.
+**If asked "what if I forget to download it?":** click **Clear keys from screen** before downloading. The app stops you (*You haven't downloaded the private key*), and closing the tab asks too. Then **Keep the keys**.
 
 ### 3. Pre-flight check (1:45 → 3:15)
 **Do:** **Pre-flight** → drop `cover.png` → protection *Recipient's public key* → size **9000** bytes → **Run pre-flight check**.
@@ -63,8 +64,8 @@ Show the **Overview** page briefly.
 **Say:** "This isn't a rule of thumb. The server hid that much random data in a copy of this photo, the way the real message will be hidden, and asked our trained detector to score it. 9 KB was borderline, so it told us to stay under about 4.8 KB. Across 417 held-out test images, nothing rated Low was ever detected."
 
 ### 4. Hide (3:15 → 4:45)
-**Do:** **Hide a message in this image** (or the **Hide** page with `cover.png`) → *Recipient's public key* → paste the public key → paste `message.txt` (~3.8 KB) → leave **LSB matching (±1)** and **Scattered by key** → **Hide message** → **Download**.
-**Expected:** "Your message is hidden", and a PNG download.
+**Do:** **Hide a message in this image** (or the **Hide** page with `cover.png`). Coming from Pre-flight, the cover and *Recipient's public key* are already chosen → paste the public key → paste `message.txt` (~3.8 KB) → leave **LSB matching (±1)** and **Scattered by key** → **Hide message** (or Ctrl/⌘+Enter in the message box) → **Download**.
+**Expected:** "Your message is hidden", and a PNG download; the button then reads *Download again*.
 **Say:** "The image looks identical: PSNR above 54 dB even at 50 % payload. The pixels hold no header and no signature. Without the key, the bits are indistinguishable from noise."
 
 ### 5. Reveal (4:45 → 5:45)

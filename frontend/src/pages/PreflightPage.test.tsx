@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppStateProvider } from "../state/AppState";
+import { HidePage } from "./HidePage";
 import { PreflightPage } from "./PreflightPage";
 
 function renderPage() {
@@ -69,5 +70,28 @@ describe("PreflightPage", () => {
     await user.type(screen.getByLabelText("Message size in bytes"), "0");
 
     expect(screen.getByText("The form has changed since this check")).toBeInTheDocument();
+  });
+
+  it("carries the image and the checked protection over to Hide", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/preflight"]}>
+        <AppStateProvider>
+          <Routes>
+            <Route path="/preflight" element={<PreflightPage />} />
+            <Route path="/hide" element={<HidePage />} />
+          </Routes>
+        </AppStateProvider>
+      </MemoryRouter>,
+    );
+    await user.upload(screen.getByLabelText(/Drop an image here/), new File(["png"], "cover.png", { type: "image/png" }));
+    await user.click(screen.getByRole("radio", { name: /Recipient's public key/ }));
+    await user.click(screen.getByRole("button", { name: "Run pre-flight check" }));
+
+    await user.click(await screen.findByRole("button", { name: "Hide a message in this image" }));
+
+    expect(await screen.findByRole("heading", { name: "Hide a message" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Recipient's public key/ })).toBeChecked();
+    expect(screen.getByText(/cover\.png/)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { type FormEvent, type KeyboardEvent, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { Alert } from "../components/Alert";
 import { BlobImage } from "../components/BlobImage";
@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { ChoiceGroup } from "../components/ChoiceGroup";
 import { Disclosure } from "../components/Disclosure";
+import { DownloadButton } from "../components/DownloadButton";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Field } from "../components/Field";
 import { FileDrop } from "../components/FileDrop";
@@ -27,7 +28,6 @@ import {
   type Preflight,
   type PublicKeyInfo,
 } from "../lib/api";
-import { saveFile } from "../lib/download";
 import { formatBytes, formatDimensions, formatProbability } from "../lib/format";
 import {
   firstInvalidField,
@@ -38,8 +38,9 @@ import {
 import { RISK_PRESENTATION } from "../lib/presentation";
 import { COVER_ACCEPT, type CoverImage, useCoverImage } from "../lib/useCoverImage";
 import { type RequestState, useRequest } from "../lib/useRequest";
+import { useWarnBeforeUnload } from "../lib/useWarnBeforeUnload";
 import { useAppState } from "../state/AppState";
-import { ALGORITHM_CHOICES, LAYOUT_CHOICES, METHOD_CHOICES } from "./options";
+import { ALGORITHM_CHOICES, LAYOUT_CHOICES, METHOD_CHOICES, readHideHandoff } from "./options";
 
 const FIELD_IDS = {
   cover: "hide-cover",
@@ -61,7 +62,8 @@ export function HidePage() {
   useEffect(() => () => setHandoffCover(null), [setHandoffCover]);
 
   const [message, setMessage] = useState("");
-  const [method, setMethod] = useState<KeyMethod>(savedKey ? "public_key" : "password");
+  const handoff = readHideHandoff(useLocation().state);
+  const [method, setMethod] = useState<KeyMethod>(handoff?.method ?? (savedKey ? "public_key" : "password"));
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [recipientKey, setRecipientKey] = useState(savedKey?.publicKeyBase64 ?? "");
@@ -329,7 +331,12 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
         </>
       }
     >
-      <Field id={FIELD_IDS.message} label="Secret message" error={error ?? null}>
+      <Field
+        id={FIELD_IDS.message}
+        label="Secret message"
+        hint="Ctrl+Enter (⌘+Enter on a Mac) hides it without leaving the box."
+        error={error ?? null}
+      >
         {(describedBy) => (
           <textarea
             id={FIELD_IDS.message}
@@ -338,6 +345,7 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
             value={message}
             placeholder="Write the message you want to hide…"
             onChange={(event) => onMessageChange(event.target.value)}
+            onKeyDown={submitOnModifiedEnter}
             aria-describedby={describedBy ? `${describedBy} hide-message-usage` : "hide-message-usage"}
             aria-invalid={error ? true : undefined}
           />
@@ -353,6 +361,13 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
       )}
     </Card>
   );
+}
+
+/** Long messages push the submit button off screen; Ctrl/⌘+Enter is the usual shortcut for sending from a text box. */
+function submitOnModifiedEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
 }
 
 function RiskCheck({ cover, messageBytes, method }: { cover: File; messageBytes: number; method: KeyMethod }) {
@@ -506,12 +521,7 @@ interface HideResultProps {
 
 function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }: HideResultProps) {
   const [hasDownloaded, setHasDownloaded] = useState(false);
-
-  function download() {
-    saveFile(result.blob, result.filename);
-    setHasDownloaded(true);
-  }
-
+  useWarnBeforeUnload(!hasDownloaded);
   const tips = usedPassword
     ? [...SENDING_TIPS, "Share the password through a different channel than the image."]
     : SENDING_TIPS;
@@ -548,13 +558,14 @@ function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }
                   <Button variant="ghost" size="sm" onClick={onStartOver}>
                     Hide another
                   </Button>
-                  <Button variant="primary" size="sm" icon={hasDownloaded ? "check" : "download"} onClick={download}>
-                    {hasDownloaded ? "Download again" : `Download ${result.filename}`}
-                  </Button>
+                  <DownloadButton
+                    variant="primary"
+                    contents={result.blob}
+                    filename={result.filename}
+                    label={`Download ${result.filename}`}
+                    onDownload={() => setHasDownloaded(true)}
+                  />
                 </div>
-                <span className="visually-hidden" role="status">
-                  {hasDownloaded ? `Download started: ${result.filename}` : ""}
-                </span>
               </>
             }
           >

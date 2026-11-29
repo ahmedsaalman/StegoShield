@@ -112,4 +112,15 @@ describe("HidePage", () => {
     expect(hideRequests[0]?.get("method")).toBe("public_key");
     expect(hideRequests[0]?.get("recipient_public_key")).toBe(EXAMPLE_KEYS.public_key_base64);
   });
+
+  it("submits from the message box with Ctrl+Enter", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByLabelText("Secret message"), "meet at noon");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(screen.getByLabelText("Secret message")).toHaveValue("meet at noon");
+    expect(await screen.findByText("Check the highlighted fields")).toBeInTheDocument();
+  });
 });

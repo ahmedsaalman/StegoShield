@@ -5,6 +5,7 @@ import { Card } from "../components/Card";
 import { ChoiceGroup } from "../components/ChoiceGroup";
 import { CopyButton } from "../components/CopyButton";
 import { Disclosure } from "../components/Disclosure";
+import { DownloadButton } from "../components/DownloadButton";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Field } from "../components/Field";
 import { FileDrop } from "../components/FileDrop";
@@ -22,7 +23,6 @@ import {
   type RevealResult,
   type UnlockSecret,
 } from "../lib/api";
-import { saveFile } from "../lib/download";
 import { formatBytes } from "../lib/format";
 import { useRequest } from "../lib/useRequest";
 import { useAppState } from "../state/AppState";
@@ -337,14 +337,7 @@ function RevealedMessage({ result, onClear }: { result: RevealResult; onClear: (
               Clear
             </Button>
             {!isText && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="download"
-                onClick={() => saveFile(base64ToBlob(result.message), "message.bin")}
-              >
-                Download bytes
-              </Button>
+              <DownloadButton contents={base64ToBlob(result.message)} filename="message.bin" label="Download bytes" />
             )}
             <CopyButton text={result.message} label="Copy message" />
           </div>
