@@ -86,4 +86,35 @@ describe("KeysPage key generation", () => {
 
     expect(screen.queryByText("The passphrases don't match.")).not.toBeInTheDocument();
   });
+
+  it("asks before clearing a private key that was never downloaded", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Generate key pair" }));
+    await screen.findByText("Key pair created");
+
+    await user.click(screen.getByRole("button", { name: "Clear keys from screen" }));
+
+    expect(screen.getByText("You haven't downloaded the private key")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your public key" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear anyway" }));
+
+    expect(screen.queryByRole("region", { name: "Your public key" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate key pair" })).toBeInTheDocument();
+  });
+
+  it("clears straight away once the private key has been downloaded", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => undefined }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Generate key pair" }));
+    await screen.findByText("Key pair created");
+
+    await user.click(screen.getByRole("button", { name: "Download private key" }));
+    await user.click(screen.getByRole("button", { name: "Clear keys from screen" }));
+
+    expect(screen.queryByText("You haven't downloaded the private key")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate key pair" })).toBeInTheDocument();
+  });
 });

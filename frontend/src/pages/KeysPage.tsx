@@ -129,6 +129,15 @@ function GenerateKeyPair() {
 }
 
 function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }) {
+  const [hasSavedPrivateKey, setHasSavedPrivateKey] = useState(false);
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+
+  // The private key exists only on this screen until it is downloaded, so clearing it first needs a second click.
+  function requestClear() {
+    if (hasSavedPrivateKey) onClear();
+    else setIsConfirmingClear(true);
+  }
+
   return (
     <div className="stack-lg">
       <Alert tone="success" title="Key pair created" live>
@@ -164,7 +173,7 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
         title="Private key"
         footer={
           <>
-            <Button variant="ghost" size="sm" icon="trash" onClick={onClear}>
+            <Button variant="ghost" size="sm" icon="trash" onClick={requestClear} disabled={isConfirmingClear}>
               Clear keys from screen
             </Button>
             <DownloadButton
@@ -173,6 +182,10 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
               filename="stegoshield-private.pem"
               mimeType={PEM_MIME_TYPE}
               label="Download private key"
+              onDownload={() => {
+                setHasSavedPrivateKey(true);
+                setIsConfirmingClear(false);
+              }}
             />
           </>
         }
@@ -182,6 +195,25 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
           recovered.
           {!keys.is_private_key_encrypted && " It has no passphrase, so protect the file itself."}
         </Alert>
+        {isConfirmingClear && (
+          <Alert
+            tone="danger"
+            title="You haven't downloaded the private key"
+            live
+            action={
+              <div className="actions">
+                <Button variant="danger" size="sm" onClick={onClear}>
+                  Clear anyway
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setIsConfirmingClear(false)}>
+                  Keep the keys
+                </Button>
+              </div>
+            }
+          >
+            Once cleared it is gone for good, and messages sent to this public key can never be read.
+          </Alert>
+        )}
       </Card>
     </div>
   );
