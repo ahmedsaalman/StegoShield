@@ -5,6 +5,7 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { CopyButton } from "../components/CopyButton";
+import { DownloadButton } from "../components/DownloadButton";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Field } from "../components/Field";
 import { ToolArt } from "../components/illustrations/ToolArt";
@@ -12,7 +13,6 @@ import { PageBody, PageHeader } from "../components/PageHeader";
 import { PasswordInput } from "../components/PasswordInput";
 import { ScrambleText } from "../components/ScrambleText";
 import { api, type ExampleKeyPair, type KeyPair, type PublicKeyInfo } from "../lib/api";
-import { saveFile } from "../lib/download";
 import { useRequest } from "../lib/useRequest";
 import { useAppState } from "../state/AppState";
 
@@ -143,14 +143,12 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
               Fingerprint <code className="fingerprint">{keys.fingerprint}</code>
             </span>
             <div className="actions">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="download"
-                onClick={() => saveFile(keys.public_key_pem, "stegoshield-public.pem", PEM_MIME_TYPE)}
-              >
-                Download .pem
-              </Button>
+              <DownloadButton
+                contents={keys.public_key_pem}
+                filename="stegoshield-public.pem"
+                mimeType={PEM_MIME_TYPE}
+                label="Download .pem"
+              />
               <CopyButton text={keys.public_key_base64} label="Copy" />
             </div>
           </>
@@ -169,14 +167,13 @@ function GeneratedKeys({ keys, onClear }: { keys: KeyPair; onClear: () => void }
             <Button variant="ghost" size="sm" icon="trash" onClick={onClear}>
               Clear keys from screen
             </Button>
-            <Button
+            <DownloadButton
               variant="primary"
-              size="sm"
-              icon="download"
-              onClick={() => saveFile(keys.private_key_pem, "stegoshield-private.pem", PEM_MIME_TYPE)}
-            >
-              Download private key
-            </Button>
+              contents={keys.private_key_pem}
+              filename="stegoshield-private.pem"
+              mimeType={PEM_MIME_TYPE}
+              label="Download private key"
+            />
           </>
         }
       >
@@ -357,14 +354,13 @@ function ExampleKeyBlock({ half, text, pem }: { half: "public" | "private"; text
       <div className="example-key__header">
         <h3 className="subsection-title">{label}</h3>
         <div className="actions">
-          <Button
+          <DownloadButton
             variant="ghost"
-            size="sm"
-            icon="download"
-            onClick={() => saveFile(pem, `stegoshield-example-${half}.pem`, PEM_MIME_TYPE)}
-          >
-            Download {half} key
-          </Button>
+            contents={pem}
+            filename={`stegoshield-example-${half}.pem`}
+            mimeType={PEM_MIME_TYPE}
+            label={`Download ${half} key`}
+          />
           <CopyButton text={text} label={`Copy ${half} key`} />
         </div>
       </div>
