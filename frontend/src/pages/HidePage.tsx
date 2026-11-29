@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/Alert";
@@ -330,7 +330,12 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
         </>
       }
     >
-      <Field id={FIELD_IDS.message} label="Secret message" error={error ?? null}>
+      <Field
+        id={FIELD_IDS.message}
+        label="Secret message"
+        hint="Ctrl+Enter (⌘+Enter on a Mac) hides it without leaving the box."
+        error={error ?? null}
+      >
         {(describedBy) => (
           <textarea
             id={FIELD_IDS.message}
@@ -339,6 +344,7 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
             value={message}
             placeholder="Write the message you want to hide…"
             onChange={(event) => onMessageChange(event.target.value)}
+            onKeyDown={submitOnModifiedEnter}
             aria-describedby={describedBy ? `${describedBy} hide-message-usage` : "hide-message-usage"}
             aria-invalid={error ? true : undefined}
           />
@@ -354,6 +360,13 @@ function MessageStep({ message, onMessageChange, messageBytes, capacityBytes, er
       )}
     </Card>
   );
+}
+
+/** Long messages push the submit button off screen; Ctrl/⌘+Enter is the usual shortcut for sending from a text box. */
+function submitOnModifiedEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
 }
 
 function RiskCheck({ cover, messageBytes, method }: { cover: File; messageBytes: number; method: KeyMethod }) {
