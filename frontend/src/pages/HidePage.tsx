@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { ChoiceGroup } from "../components/ChoiceGroup";
 import { Disclosure } from "../components/Disclosure";
+import { DownloadButton } from "../components/DownloadButton";
 import { ErrorAlert } from "../components/ErrorAlert";
 import { Field } from "../components/Field";
 import { FileDrop } from "../components/FileDrop";
@@ -27,7 +28,6 @@ import {
   type Preflight,
   type PublicKeyInfo,
 } from "../lib/api";
-import { saveFile } from "../lib/download";
 import { formatBytes, formatDimensions, formatProbability } from "../lib/format";
 import {
   firstInvalidField,
@@ -505,13 +505,6 @@ interface HideResultProps {
 }
 
 function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }: HideResultProps) {
-  const [hasDownloaded, setHasDownloaded] = useState(false);
-
-  function download() {
-    saveFile(result.blob, result.filename);
-    setHasDownloaded(true);
-  }
-
   const tips = usedPassword
     ? [...SENDING_TIPS, "Share the password through a different channel than the image."]
     : SENDING_TIPS;
@@ -548,13 +541,13 @@ function HideResult({ cover, result, usedPassword, usedExampleKey, onStartOver }
                   <Button variant="ghost" size="sm" onClick={onStartOver}>
                     Hide another
                   </Button>
-                  <Button variant="primary" size="sm" icon={hasDownloaded ? "check" : "download"} onClick={download}>
-                    {hasDownloaded ? "Download again" : `Download ${result.filename}`}
-                  </Button>
+                  <DownloadButton
+                    variant="primary"
+                    contents={result.blob}
+                    filename={result.filename}
+                    label={`Download ${result.filename}`}
+                  />
                 </div>
-                <span className="visually-hidden" role="status">
-                  {hasDownloaded ? `Download started: ${result.filename}` : ""}
-                </span>
               </>
             }
           >
