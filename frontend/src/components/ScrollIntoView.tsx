@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { prefersReducedMotion } from "../lib/motion";
+import { animateWindowScroll, prefersReducedMotion } from "../lib/motion";
 
 /**
  * Brings its content into view when it first appears. Results render below the form, which on a phone is
@@ -11,8 +11,14 @@ export function ScrollIntoView({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const element = ref.current;
-    if (typeof element?.scrollIntoView !== "function") return;
-    element.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    if (!element) return;
+    const top = scrollTargetTop(element);
+    if (prefersReducedMotion()) {
+      window.scrollTo({ top, behavior: "instant" });
+      return;
+    }
+    // Stopped on unmount, so leaving the page mid-animation doesn't carry the scroll into the next page.
+    return animateWindowScroll(top);
   }, []);
 
   return (
@@ -20,4 +26,10 @@ export function ScrollIntoView({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** Window offset that puts the element's top just below the sticky header (its scroll-margin-top). */
+function scrollTargetTop(element: HTMLElement): number {
+  const margin = Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+  return Math.max(0, element.getBoundingClientRect().top + window.scrollY - margin);
 }
